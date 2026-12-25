@@ -6,9 +6,15 @@
  */
 
 #include "syn_assert.h"
+#include "syn_compiler.h"
 #include "syn_crc.h"
 #include "syn_param.h"
 #include <string.h>
+
+/* Keep the existing payload offset, but commit only the metadata doubleword. */
+#define SYN_PARAM_COMMIT_SIZE offsetof(SYN_ParamSlotHeader, _pad)
+SYN_STATIC_ASSERT(SYN_PARAM_COMMIT_SIZE == 8U, "Commit must fit one STM32U3 doubleword");
+SYN_STATIC_ASSERT(sizeof(SYN_ParamSlotHeader) == 16U, "Keep the on-flash slot layout");
 
 /* ── Helpers ────────────────────────────────────────────────────────────── */
 void print_flash_status(const SYN_ParamStore *store)
@@ -294,7 +300,8 @@ SYN_Status syn_param_save(SYN_ParamStore *store, const void *data)
     uint32_t addr = slot_addr(store, sec, sl);
     err = syn_port_flash_write(addr + (uint32_t)sizeof(hdr), data, store->data_size);
     if (err == SYN_OK) {
-        err = syn_port_flash_write(addr, &hdr, sizeof(hdr));
+        /* No write may follow the doubleword that makes this record valid. */
+        err = syn_port_flash_write(addr, &hdr, SYN_PARAM_COMMIT_SIZE);
     }
     if (err != SYN_OK) {
         return err;

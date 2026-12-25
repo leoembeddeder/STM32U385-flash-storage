@@ -48,20 +48,28 @@ MEMORY
 {
   RAM    (xrw)    : ORIGIN = 0x20000000,   LENGTH = 192K
   RAM2    (xrw)    : ORIGIN = 0x20030000,   LENGTH = 64K
-  FLASH    (rx)    : ORIGIN = 0x08000000,   LENGTH = 1024K
+  BOOT     (rx)    : ORIGIN = 0x08000000,   LENGTH = 28K
+  /* Leave pages 7 and 8 (0x08007000..0x08008FFF) unmapped for FLASH_PARAM_START. */
+  FLASH    (rx)    : ORIGIN = 0x08009000,   LENGTH = 988K
 }
 
 /* Sections */
 SECTIONS
 {
 
-  /* The startup code into "FLASH" Rom type memory */
+  /* Keep the vectors at the hardware boot address. */
   .isr_vector :
   {
     . = ALIGN(4);
     KEEP(*(.isr_vector)) /* Startup code */
     . = ALIGN(4);
-  } >FLASH
+  } >BOOT
+
+  .startup :
+  {
+    *(.text.Reset_Handler)
+    *(.text.Default_Handler)
+  } >BOOT
 
   /* The program code and other data into "FLASH" Rom type memory */
   .text :

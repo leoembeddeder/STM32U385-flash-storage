@@ -1,0 +1,22 @@
+; Keep Bank 1 pages 7 and 8 (0x08007000..0x08008FFF) for FLASH_PARAM_START.
+; Separate load regions keep initialized data and load-image padding out of the gap.
+LR_BOOT 0x08000000 0x00007000 {
+  ER_BOOT 0x08000000 0x00007000 {
+    *.o (RESET, +First)
+    startup_stm32u385xx.o (.text)
+    *(InRoot$$Sections)
+  }
+}
+
+LR_IROM1 0x08009000 0x000F7000 {
+  ER_IROM1 0x08009000 0x000F7000 {
+   .ANY (+RO)
+   .ANY (+XO)
+  }
+  RW_IRAM1 0x20000000 0x00030000  {  ; RW data
+   .ANY (+RW +ZI)
+  }
+  RW_IRAM2 0x20030000 0x00010000  {
+   .ANY (+RW +ZI)
+  }
+}
